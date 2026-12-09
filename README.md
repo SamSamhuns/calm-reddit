@@ -10,6 +10,7 @@ On by default:
 
 - **Pages instead of infinite scroll:** 10 posts, then a "Next page" button. From page 3 on, the button unlocks after a random 3 to 6 seconds.
 - **No recommendations:** suggested posts on Home, sidebars, "More posts you may like", trending searches, and the Popular / Explore / All links. Those feeds still open (paginated) if you go there on purpose; to keep them out, use **Block pages**.
+- **No feed bait:** posts from about 100 subreddits that fill the top of Home and r/popular with posts made for a quick reaction are left out of your feeds (Home, Popular, All, and other subreddits). These are viral clips and pictures, memes, fails and shock, rage bait and dunking, drama stories, and endless questions and trivia, for example r/funny, r/pics, r/WTF, r/mildlyinfuriating, r/AskReddit and r/todayilearned. Their pages are blocked too; a post you open from a link still works. The full list is in `src/feedbait.js`, and under **See all** in the popup. A subreddit on your allow list is never hidden or blocked as feed bait.
 - **No numbers:** vote scores, comment counts and awards are hidden.
 - **No ads:** promoted posts and ad slots are hidden.
 - **Calmer media:** images and videos in feeds are blurred until you hover over them, and nothing autoplays.
@@ -22,7 +23,7 @@ Optional, in the popup:
 - **Grayscale.**
 - **Also hide:** sidebars, the Reddit logo, video & GIF posts.
 - **Block pages:** Home feed, Popular & All, Explore, search results, subreddit feeds, other people's profiles, notifications. A blocked page shows a short note instead. Posts you open from a link still work.
-- **Subreddit list:** allow only the subreddits you list, or block the ones you list.
+- **Subreddit list:** allow only the subreddits you list, or block the ones you list. Blocked subreddits are also left out of your feeds.
 
 ## Install (Chrome, Edge, Brave, Arc)
 
@@ -70,9 +71,10 @@ The popup and the welcome page show Chrome or Safari wording from `data-browser=
 | File | Runs in | Job |
 | --- | --- | --- |
 | `src/settings.js` | content script, popup, welcome page | `CALM_DEFAULTS` (every setting and its default) and `CALM_FEATURES` (setting → token on `<html>`) |
-| `src/blocking.js` | content script, popup | Pure rules about Reddit's addresses: page types, post ids, links to one comment, which pages are blocked. Also parses the subreddit list |
-| `src/bridge.js` | content script (isolated world) | Mirrors settings onto `<html data-calm-*>`, pause screen (on arrival and as a check-in during a visit), intention reminder with the time on Reddit, history of your reasons, blocked-page screen. Writes what the address means on `<html data-calm-address>` for `page.js` |
-| `src/page.js` | Reddit's own JS world (`"world": "MAIN"`) | Pagination, shadow-DOM styles, autoplay blocking, flagging recommended / video posts, comments gate, landmarks. Every Reddit name it uses is in its `REDDIT` block |
+| `src/feedbait.js` | content script, popup | `CALM_FEED_BAIT`: the feed-bait subreddits, by kind |
+| `src/blocking.js` | content script, popup | Pure rules about Reddit's addresses: page types, subreddits, post ids, links to one comment, which pages are blocked. Also parses the subreddit list, and decides which subreddits' posts are left out of feeds |
+| `src/bridge.js` | content script (isolated world) | Mirrors settings onto `<html data-calm-*>`, including the subreddits to leave out of feeds (`data-calm-hide-subs`), pause screen (on arrival and as a check-in during a visit), intention reminder with the time on Reddit, history of your reasons, blocked-page screen. Writes what the address means on `<html data-calm-address>` for `page.js` |
+| `src/page.js` | Reddit's own JS world (`"world": "MAIN"`) | Pagination, shadow-DOM styles, autoplay blocking, flagging recommended / video / feed-bait posts, comments gate, landmarks. Every Reddit name it uses is in its `REDDIT` block |
 | `src/calm.css` | injected before Reddit renders | Everything that can be done with CSS, keyed off the `<html>` attributes |
 | `src/background.js` | service worker | Opens the welcome page on install, closes a tab when asked, and shows **!** on the toolbar icon for a tab with a missing landmark |
 | `popup/` | toolbar popup | Settings UI; every `input`/`select` with a `data-key` is wired automatically. Also lists your past reasons, and the protections that may not work on the open tab |

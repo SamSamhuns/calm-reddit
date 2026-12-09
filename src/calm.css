@@ -27,6 +27,10 @@ html[data-calm-on~="logo"] :is(#reddit-logo, #header-img, #header-img-a) { displ
 /* Video and GIF posts in feeds (flagged by page.js, so pages still hold a full set of posts). */
 html[data-calm-on~="videos"] [data-calm-video] { display: none !important; }
 
+/* Posts from feed-bait subreddits and the ones on your block list (flagged by page.js from <html data-calm-hide-subs>,
+   which is empty while those are off). */
+[data-calm-hidden-sub] { display: none !important; }
+
 /* ---------- Pagination ---------- */
 /* Reddit's "load more at the bottom" loader. page.js loads batches only when you click Next page. */
 html:not([data-calm-off~="paginate"]) :is(

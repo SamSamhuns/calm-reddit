@@ -10,7 +10,8 @@
  *   2. Style elements inside Reddit's web-component shadow roots (vote counts, trending searches).
  *   3. Block video autoplay started by Reddit's own code.
  *
- * Settings arrive as attributes on <html> (data-calm-off, data-calm-on, data-calm-pagesize), written by bridge.js.
+ * Settings arrive as attributes on <html> (data-calm-off, data-calm-on, data-calm-pagesize, data-calm-hide-subs),
+ * written by bridge.js.
  * Until they arrive, every protection is on and every opt-in extra is off.
  */
 (() => {
@@ -42,6 +43,8 @@
     adPost: 'shreddit-ad-post',
     unit: 'article',                  // holds one post in a feed (an <hr> can follow it)
     postIdPrefix: 't3_',              // a post's element id is t3_<post id>
+    // Where a post is from: its address ("/r/aww/comments/…") first, then the subreddit's name ("r/aww").
+    postSubreddit: ['permalink', 'subreddit-prefixed-name'],
     // The loader: loads part of a page. With slot="load-after" it loads the next batch of a feed, from the address in
     // its src, which has a paging cursor in it. Reddit calls its loadContent() method directly; "Next page" does too.
     loader: 'faceplate-partial',
@@ -81,6 +84,14 @@
   const pageSize = () => {
     const n = parseInt(html.getAttribute('data-calm-pagesize'), 10);
     return Number.isFinite(n) && n >= 3 && n <= 50 ? n : 10;
+  };
+
+  // Lowercase names of the subreddits whose posts are left out of feeds (feed bait and your block list).
+  let hiddenCache = { value: null, names: new Set() };
+  const hiddenSubreddits = () => {
+    const value = html.getAttribute('data-calm-hide-subs') || '';
+    if (value !== hiddenCache.value) hiddenCache = { value, names: new Set(value.split(' ').filter(Boolean)) };
+    return hiddenCache.names;
   };
 
   /* ================================================================ state */
@@ -336,6 +347,15 @@
     return '';
   }
 
+  // The subreddit a post is from, lowercase ("aww"), or '' for a post on a profile.
+  function postSubreddit(post) {
+    for (const attr of REDDIT.postSubreddit) {
+      const value = post.getAttribute(attr);
+      if (value) return ((value.match(/^\/?r\/([a-z0-9_]+)/i) || [])[1] || '').toLowerCase();
+    }
+    return '';
+  }
+
   /* ================================================================ 5. pagination */
 
   // Flags live in data attributes (Reddit rewrites class attributes on re-render).
@@ -432,6 +452,7 @@
     const paging = isOn('paginate');
     const recsOn = isOn('recs') && st.filterRecs;
     const hideVideos = isOptedIn('videos');
+    const hiddenSubs = hiddenSubreddits();
     const ids = new Set();
     let index = -1;
     let seen = 0;
@@ -441,6 +462,7 @@
       const unit = unitOf(post);
       let reason = '';
       let video = false;
+      let bait = false;
       let duplicate = false;
       if (post.localName === REDDIT.post) {
         if (post.id && ids.has(post.id)) {
@@ -451,7 +473,8 @@
           reason = recsOn ? recommendationReason(post, unit, st) : '';
           if (reason === 'join') hiddenByJoin++;
           video = hideVideos && post.matches(REDDIT.videoPost); // also links to video sites
-          if (!reason && !video) index++;
+          bait = hiddenSubs.size > 0 && hiddenSubs.has(postSubreddit(post));
+          if (!reason && !video && !bait) index++;
         }
       }
       const off = paging && Math.floor(Math.max(index, 0) / st.size) !== st.page;
@@ -459,6 +482,7 @@
         if (!el) continue;
         setFlag(el, 'data-calm-rec', !!reason);
         setFlag(el, 'data-calm-video', video);
+        setFlag(el, 'data-calm-hidden-sub', bait);
         setFlag(el, 'data-calm-dup', duplicate);
         setFlag(el, 'data-calm-offpage', off);
       }
@@ -776,9 +800,11 @@
     counts: ['counts'],
     post: ['comments'],
     comments: ['comments'],
+    subreddits: ['feedbait'],
   };
   const FEED_PAGES = new Set(['home', 'popular', 'all', 'subreddit']);
   const POST_LINK = 'a[href*="/comments/"]'; // a link to a post (see calmPostId in blocking.js)
+  const SUBREDDIT_POST_LINK = 'a[href^="/r/"][href*="/comments/"], a[href*="reddit.com/r/"][href*="/comments/"]';
 
   // True when `root`, or a shadow root inside it, has an element that matches `selector`.
   function deepHas(root, selector) {
@@ -797,6 +823,8 @@
       if (posts.length) {
         found.feed = !!feed;
         found.counts = posts.some((post) => deepHas(post, REDDIT.number));
+        // The general signal: links to posts in subreddits.
+        if (main.querySelector(SUBREDDIT_POST_LINK)) found.subreddits = posts.some((post) => postSubreddit(post) !== '');
       }
       // The general signal for the loader: an element in or next to the feed loads from an address with a paging cursor.
       const next = feed ? [...feed.querySelectorAll(`[${REDDIT.loaderSrc}]`), ...(feed.parentElement?.children || [])]
@@ -857,6 +885,8 @@
       off: html.getAttribute('data-calm-off'),
       on: html.getAttribute('data-calm-on'),
       pageSize: pageSize(),
+      hiddenSubreddits: hiddenSubreddits().size,
+      hiddenPosts: feed ? feed.querySelectorAll(`[data-calm-hidden-sub] ${REDDIT.post}, ${REDDIT.post}[data-calm-hidden-sub]`).length : 0,
       feeds: document.querySelectorAll(REDDIT.feed).length,
       feedInMain: !!feed?.closest(REDDIT.main),
       posts: posts.length,
@@ -960,7 +990,7 @@
     updateShadowSheet();
     attempt(syncFeed);
     scheduleRefresh(0);
-  }).observe(html, { attributes: true, attributeFilter: ['data-calm-off', 'data-calm-on', 'data-calm-pagesize'] });
+  }).observe(html, { attributes: true, attributeFilter: ['data-calm-off', 'data-calm-on', 'data-calm-pagesize', 'data-calm-hide-subs'] });
 
   // Reddit navigates without full page loads in some places.
   for (const method of ['pushState', 'replaceState']) {

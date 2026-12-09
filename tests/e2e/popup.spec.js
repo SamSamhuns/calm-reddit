@@ -48,10 +48,10 @@ test('the subreddit list is cleaned up and saved', async ({ page, worker }) => {
   await expect.poll(() => stored(worker, 'subredditMode')).toBe('allow');
 
   const list = page.getByLabel('Subreddits, separated by commas');
-  await list.fill('r/AskHistorians\n/r/homelab, aww aww');
+  await list.fill('r/AskHistorians\n/r/homelab, cats cats');
   await list.blur();
-  await expect.poll(() => stored(worker, 'subreddits')).toEqual(['askhistorians', 'homelab', 'aww']);
-  await expect(list).toHaveValue('askhistorians, homelab, aww');
+  await expect.poll(() => stored(worker, 'subreddits')).toEqual(['askhistorians', 'homelab', 'cats']);
+  await expect(list).toHaveValue('askhistorians, homelab, cats');
 
   await page.getByLabel('How to use the subreddit list').selectOption('off');
   await expect(page.locator('#confirm-title')).toHaveText('Stop using your subreddit list?');
@@ -71,4 +71,10 @@ test('the popup lists past reasons, newest first', async ({ page, worker }) => {
 test('number settings are saved as numbers', async ({ page, worker }) => {
   await page.getByLabel('Posts per page').selectOption('25');
   await expect.poll(() => stored(worker, 'pageSize')).toBe(25);
+});
+
+test('the popup lists the feed-bait subreddits', async ({ page }) => {
+  await page.getByText(/^See all \d+$/).click();
+  await expect(page.locator('#bait dt').first()).toHaveText('Viral pictures and videos');
+  await expect(page.locator('#bait dd').filter({ hasText: 'r/funny' })).toHaveCount(1);
 });

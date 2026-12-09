@@ -18,6 +18,11 @@ function calmPageType(path) {
   return 'other';
 }
 
+// The subreddit an address is in, lowercase ("aww" for /r/AWW/comments/…), or ''. Several joined with "+" stay joined.
+function calmSubreddit(path) {
+  return ((String(path).match(/^\/?r\/([^/?#]+)/i) || [])[1] || '').toLowerCase();
+}
+
 // The id of the post at `path` ("abc123" in /r/aww/comments/abc123/title/), or ''.
 function calmPostId(path) {
   return (String(path).match(/\/comments\/([a-z0-9]+)/i) || [])[1] || '';
@@ -53,12 +58,15 @@ function calmBlockReason(url, settings, { ownProfile = false } = {}) {
   if (type === 'notifications') return settings.blockNotifications ? 'Notifications are blocked.' : '';
 
   // Everything inside a subreddit (feed, posts, search, wiki) follows your subreddit list.
-  const sub = path.match(/^\/r\/([^/]+)/i);
-  if (sub) {
-    const name = sub[1].toLowerCase();
+  // A feed-bait subreddit (src/feedbait.js) is blocked too, except its posts.
+  const name = calmSubreddit(path);
+  if (name) {
     const listed = (settings.subreddits || []).includes(name);
     if (settings.subredditMode === 'block' && listed) return `r/${name} is on your block list.`;
     if (settings.subredditMode === 'allow' && !listed) return `r/${name} isn't on your allow list.`;
+    if (type !== 'post' && settings.hideFeedBait && calmHiddenSubreddits(settings).includes(name)) {
+      return `r/${name} is on the feed-bait list. Posts you open from a link still work.`;
+    }
   }
 
   // Posts you open from a link (type 'post') still work, also from profiles and subreddits.
@@ -68,4 +76,19 @@ function calmBlockReason(url, settings, { ownProfile = false } = {}) {
     return settings.blockSubreddits ? 'Subreddit feeds are blocked. Posts you open from a link still work.' : '';
   }
   return '';
+}
+
+// Lowercase names of the subreddits whose posts are left out of feeds (page.js does it): the feed-bait list
+// (src/feedbait.js) while hideFeedBait is on, and your block list. A subreddit on your allow list is never feed bait.
+function calmHiddenSubreddits(settings) {
+  if (!settings.enabled) return [];
+  const listed = settings.subreddits || [];
+  const hidden = new Set(settings.subredditMode === 'block' ? listed : []);
+  if (settings.hideFeedBait) {
+    const allowed = settings.subredditMode === 'allow' ? listed : [];
+    for (const name of Object.values(CALM_FEED_BAIT).flat()) {
+      if (!allowed.includes(name.toLowerCase())) hidden.add(name.toLowerCase());
+    }
+  }
+  return [...hidden].sort();
 }

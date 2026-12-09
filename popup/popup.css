@@ -118,6 +118,15 @@ select {
 .switch input:checked + .track .thumb { transform: translateX(16px); }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* The feed-bait list */
+.row:has(.bait[open]) { align-items: flex-start; }
+.bait { margin-top: 3px; font-size: 12px; }
+.bait summary { color: var(--accent); font-weight: 600; cursor: pointer; }
+.bait dl { margin: 6px 0 0; max-height: 220px; overflow-y: auto; }
+.bait dt { font-weight: 600; margin-top: 6px; }
+.bait dt:first-child { margin-top: 0; }
+.bait dd { margin: 1px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+
 /* Groups of checkboxes and the subreddit list */
 .group { padding: 10px 16px 12px; border-top: 1px solid var(--line); }
 .group h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }

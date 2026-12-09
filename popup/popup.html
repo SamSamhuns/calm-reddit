@@ -66,6 +66,18 @@
 
     <div class="row">
       <div class="text">
+        <div class="name">Hide feed-bait subreddits</div>
+        <div class="desc">Viral clips, memes, rage bait and endless questions (r/funny, r/WTF, r/AskReddit…) are left out of your feeds, and their pages are blocked. Posts opened from a link still work.</div>
+        <details id="bait" class="bait">
+          <summary>See all <span id="bait-count"></span></summary>
+          <dl></dl>
+        </details>
+      </div>
+      <label class="switch"><input type="checkbox" data-key="hideFeedBait" aria-label="Hide feed-bait subreddits"><span class="track"><span class="thumb"></span></span></label>
+    </div>
+
+    <div class="row">
+      <div class="text">
         <div class="name">Hide votes &amp; comment counts</div>
         <div class="desc">No scores, comment numbers or awards.</div>
       </div>
@@ -154,6 +166,7 @@
 
     <section class="group" aria-labelledby="subs-title">
       <h2 id="subs-title">Subreddit list</h2>
+      <p class="desc">Blocked subreddits are also left out of your feeds. Allowed ones are never hidden as feed bait.</p>
       <select data-key="subredditMode" aria-label="How to use the subreddit list">
         <option value="off">Not used</option>
         <option value="allow">Only allow these subreddits</option>
@@ -176,6 +189,7 @@
   </footer>
 
   <script src="../src/settings.js"></script>
+  <script src="../src/feedbait.js"></script>
   <script src="../src/blocking.js"></script>
   <script src="popup.js"></script>
 </body>

@@ -164,6 +164,13 @@
     setTimeout(() => { btn.textContent = 'Copy diagnostics'; }, 4000);
   });
 
+  // The feed-bait list (src/feedbait.js), by kind, so you can see what is left out.
+  $('#bait-count').textContent = String(Object.values(CALM_FEED_BAIT).flat().length);
+  $('#bait dl').append(...Object.entries(CALM_FEED_BAIT).flatMap(([kind, names]) => [
+    Object.assign(document.createElement('dt'), { textContent: kind }),
+    Object.assign(document.createElement('dd'), { textContent: names.map((name) => `r/${name}`).join(', ') }),
+  ]));
+
   // The reasons you gave on the pause screen (bridge.js adds them), newest first.
   chrome.storage.local.get('calmHistory').then(({ calmHistory = [] }) => {
     $('#history ol').append(...calmHistory.toReversed().map(({ text, at }) => {

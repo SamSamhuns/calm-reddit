@@ -6,6 +6,7 @@ const CALM_DEFAULTS = Object.freeze({
   paginate: true,         // pages instead of infinite scroll
   pageSize: 10,           // posts per page
   hideRecs: true,         // suggested posts, sidebars, trending, Popular/Explore links
+  hideFeedBait: true,     // posts from the feed-bait subreddits (src/feedbait.js) in feeds
   hideCounts: true,       // votes, comment counts, awards
   hideAds: true,          // promoted posts and ad slots
   blurMedia: true,        // blur images/video in feeds until hovered
@@ -35,6 +36,7 @@ const CALM_DEFAULTS = Object.freeze({
 const CALM_FEATURES = Object.freeze([
   ['paginate', 'paginate'],
   ['hideRecs', 'recs'],
+  ['hideFeedBait', 'feedbait'],
   ['hideCounts', 'counts'],
   ['hideAds', 'ads'],
   ['blurMedia', 'blur'],

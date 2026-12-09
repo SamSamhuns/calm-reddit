@@ -4,7 +4,7 @@ const { test, expect, openReddit, blockedReason, pageReport } = require('../fixt
 // A Chromium window, because Reddit answers headless browsers with a "Prove your humanity" page.
 test.use({ live: true, headless: false });
 
-const SUB = '/r/aww/'; // busy, mixed images and video, serves ads
+const SUB = '/r/gaming/'; // busy, mixed images and video, serves ads, not feed bait
 const feedPosts = (page) => page.locator('main shreddit-feed shreddit-post');
 
 // When this fails, the landmark that is false or left out is the Reddit name to update (see "Keeping up with Reddit").

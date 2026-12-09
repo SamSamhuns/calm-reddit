@@ -6,6 +6,7 @@
  *  - Adds each reason to a history on this device, which the popup shows.
  *  - Covers pages you've blocked (rules in blocking.js) with a short note.
  *  - Writes what the address means (rules in blocking.js) on <html data-calm-address> for page.js.
+ *  - Writes the subreddits whose posts page.js leaves out of feeds (rules in blocking.js) on <html data-calm-hide-subs>.
  *  - Passes on page.js's list of protections that may not work here, for the "!" on the toolbar icon.
  */
 (() => {
@@ -27,6 +28,7 @@
   // Keep the page hidden for the few milliseconds it takes to decide whether to pause.
   html.setAttribute('data-calm-pausing', '');
   publishAddress();
+  publishHiddenSubreddits(); // the default list, so feed bait is left out before settings load
 
   const alive = () => { try { return Boolean(chrome.runtime && chrome.runtime.id); } catch { return false; } };
   const visible = () => document.visibilityState === 'visible';
@@ -50,6 +52,7 @@
     html.setAttribute('data-calm-off', off.length ? off.join(' ') : 'none');
     html.setAttribute('data-calm-on', extras.join(' '));
     html.setAttribute('data-calm-pagesize', String(settings.pageSize));
+    publishHiddenSubreddits();
     refreshBlock();
   }
 
@@ -389,6 +392,11 @@
     html.setAttribute('data-calm-address', JSON.stringify({
       type: calmPageType(path), post: calmPostId(path), comment: calmIsCommentLink(path, location.search),
     }));
+  }
+
+  // Feed bait and your block list, as one space-separated list of lowercase names.
+  function publishHiddenSubreddits() {
+    html.setAttribute('data-calm-hide-subs', calmHiddenSubreddits(settings).join(' '));
   }
 
   function onUrlChange() {
